@@ -22,6 +22,14 @@ Install
   Games kept somewhere else: add games_dir= lines to sega-xbox.ini, e.g.
   games_dir=F:\Roms\Mega Drive (up to 8).
 
+Test ROMs
+  games\Sega Xbox test ROMs has three small test programs (made for Sega
+  Xbox, public domain): colour bars, a marker moving one step a frame, the
+  pad's buttons lighting up as boxes, a tone (higher while you hold X in
+  the Mega Drive one - its A button - and A in the others), and a row that
+  gains a box each time the game is started, if battery saves work. Start one first to check picture,
+  sound and controls.
+
 Game list controls
   D-pad / left stick up and down   choose a game
   Left / right                     system: All, Mega Drive, Mega-CD,
