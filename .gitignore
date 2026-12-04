@@ -1,0 +1,11 @@
+/bin/
+/build/
+/dist/
+*.obj
+*.d
+*.lib
+main.exe
+main.exe.manifest
+main.map
+SegaXbox.zip
+tools/testroms/out/
