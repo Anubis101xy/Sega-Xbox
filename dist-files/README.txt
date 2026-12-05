@@ -1,4 +1,5 @@
-Sega Xbox - test build 0.1.0
+Sega Xbox - test build 0.2.0
+Made by Anubis101xy with Claude
 
 A Sega emulator for the original Xbox: Mega Drive / Genesis, Mega-CD /
 Sega CD, Master System, Game Gear and SG-1000.
@@ -29,6 +30,11 @@ Test ROMs
   the Mega Drive one - its A button - and A in the others), and a row that
   gains a box each time the game is started, if battery saves work. Start one first to check picture,
   sound and controls.
+
+Start-up
+  The start-up screen stays up for a couple of seconds the first time (A
+  skips it); coming back from a game it only shows while the games are
+  found. Starting a game shows a loading card until the game's picture.
 
 Game list controls
   D-pad / left stick up and down   choose a game

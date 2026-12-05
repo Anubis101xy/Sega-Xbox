@@ -6,6 +6,10 @@ extern "C" {
 
 #define EMU_PATH 260
 
+/* Launch data the emulator leaves for the game list when it goes back to
+ * it, so the list knows it isn't a fresh start. */
+#define EMU_RETURN_MARK "SEGAXBOX:RETURN"
+
 typedef struct {
     char path[EMU_PATH];        /* the game: ROM, .zip, .cue, .iso or .chd */
     char name[96];              /* shown in the in-game menu; names save files */

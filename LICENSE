@@ -20,7 +20,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-This licence covers the Sega Xbox front end (src/, port/, tools/). The
+This licence covers the Sega Xbox front end (src/, port/, tools/), except
+the Anubis101xy wallpaper (art/ and src/art_wallpaper.h), which is
+Anubis101xy's own artwork. The
 Genesis Plus GX core in core/genplus/ has its own licence
 (core/genplus/LICENSE.txt): free for non-commercial use only. A build of
 Sega Xbox contains that core, so it may not be sold or used commercially.

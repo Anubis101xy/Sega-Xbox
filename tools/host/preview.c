@@ -2,7 +2,7 @@
  * and scanning code with stand-ins for the Xbox libraries.
  * usage: preview GAMES_DIR BIOS_DIR OUT.ppm
  *   TAB=0-5 the system tab, SEL=n the selected row,
- *   REQUEST=1 the "can't start" box, SCREEN=settings|options */
+ *   REQUEST=1 the "can't start" box, SCREEN=settings|options|splash|loading */
 #include "../../port/emu.h"
 #include <stdio.h>
 void emu_run(const emu_config *c, char *why, int why_size)
@@ -26,14 +26,22 @@ int main(int argc, char **argv)
     str_copy(settings.game_dirs[0], MAX_PATH, argv[1]);
     str_copy(settings.bios_dir, MAX_PATH, argv[2]);
     pads[0] = &host_pad;
+    gfx_art_init();
     tab = getenv("TAB") ? atoi(getenv("TAB")) : 0;
     rescan();
     move_sel(getenv("SEL") ? atoi(getenv("SEL")) : 0);
     if (getenv("REQUEST")) launch(selected());
     draw_all();
-    if (getenv("SCREEN")) {             /* settings or options, drawn once */
+    const char *scr = getenv("SCREEN");
+    if (scr && !strcmp(scr, "splash")) {
+        char status[48];
+        snprintf(status, sizeof status, "%d games found", ngames);
+        draw_splash(status);
+    } else if (scr && !strcmp(scr, "loading")) {
+        draw_loading(selected());
+    } else if (scr) {                   /* settings or options, drawn once */
         preview_once = 1;
-        if (!strcmp(getenv("SCREEN"), "settings")) settings_screen();
+        if (!strcmp(scr, "settings")) settings_screen();
         else game_options_screen(selected());
     }
     FILE *f = fopen(argv[3], "wb");

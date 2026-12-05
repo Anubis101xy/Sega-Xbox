@@ -12,6 +12,7 @@
 #include <string.h>
 #include "../src/util.h"
 #include "screen.h"
+#include "emu.h"
 
 #define FB_W 640
 #define FB_H 480
@@ -328,8 +329,10 @@ void plat_back_to_menu(void)
     path[n] = 0;
     log_printf("emu: back to the game list (%s)", path);
     log_close();
-    if (n && !memcmp(path, "\\Device\\", 8)) XLaunchXBE(path);
-    XLaunchXBE("D:\\default.xbe");     /* only gets here if that didn't work */
+    static char mark[sizeof(((LAUNCH_DATA_PAGE *)0)->LaunchData)];
+    memcpy(mark, EMU_RETURN_MARK, sizeof EMU_RETURN_MARK);
+    if (n && !memcmp(path, "\\Device\\", 8)) XLaunchXBEEx(path, mark);
+    XLaunchXBEEx("D:\\default.xbe", mark);     /* only gets here if that didn't work */
     XReboot();
 }
 

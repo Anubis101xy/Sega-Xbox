@@ -9,12 +9,15 @@ straight into a game list, press A, play.
 Plays Mega Drive / Genesis, Mega-CD / Sega CD, Master System, Game Gear and
 SG-1000 games. No 32X (the core doesn't do it).
 
+Made by Anubis101xy with Claude.
+
 ## Status
 
 | Stage | What | State |
 |---|---|---|
 | 1 | Game list with a tab per system, Mega-CD BIOS check, controller in any port | **this build** |
 | 1 | Emulator: picture, sound, battery saves, save states, in-game menu, PAL 50 Hz | **this build** |
+| 1 | Start-up and loading screens on the Anubis101xy wallpaper | **this build** |
 | 2 | Box art and screenshots in the list, favourites, recently played | next |
 | 3 | Two players on one list, cheats, more picture options | |
 
@@ -66,7 +69,8 @@ in battery RAM.
 - `src/main.c` - video setup, controller input, game list and option screens
 - `src/library.c` - settings file, game folder scan (zips and .cue sheets), Mega-CD BIOS identification
 - `src/gamecfg.c` - each game's own options (region, controller, sprite flicker)
-- `src/gfx.c` - drawing into a 640x480 buffer; `src/font8x8.h` is from [font8x8](https://github.com/dhepper/font8x8) (public domain)
+- `src/gfx.c` - drawing into a 640x480 buffer, the wallpaper background; `src/font8x8.h` is from [font8x8](https://github.com/dhepper/font8x8) (public domain)
+- `art/` - the Anubis101xy wallpaper; `tools/make_art.py` turns it into `src/art_wallpaper.h`
 - `port/glue.c` - what the core expects from a front end: settings, frame loop, sound timing, pads, saves, in-game menu
 - `port/plat_xbox.c` - Xbox video (16-bit), sound, controllers and timing; `port/plat_host.c` is the PC test version
 - `port/screen.c` - scales a game picture onto the 640x480 screen without interlace flicker
@@ -76,7 +80,8 @@ in battery RAM.
 ## Licence
 
 The front end (`src/`, `port/`, `tools/`) is under the MIT licence, see
-`LICENSE`. The Genesis Plus GX core in `core/genplus/` has its own licence
+`LICENSE`. The wallpaper in `art/` (and `src/art_wallpaper.h` made from it)
+is Anubis101xy's own artwork and isn't covered by that licence. The Genesis Plus GX core in `core/genplus/` has its own licence
 (`core/genplus/LICENSE.txt`): free for non-commercial use, and builds must
 come with their source. So Sega Xbox, built with the core, can't be sold or
 used commercially either.

@@ -6,6 +6,9 @@
  * any port. A starts the selected game (port/glue.c). */
 #include <hal/video.h>
 #include <hal/xbox.h>
+#ifdef NXDK
+#include <xboxkrnl/xboxkrnl.h>
+#endif
 #include <nxdk/mount.h>
 #include <windows.h>
 #include <SDL.h>
@@ -19,7 +22,8 @@
 #include "../port/emu.h"
 
 #define APP_NAME    "SEGA XBOX"
-#define APP_VERSION "0.1.0 test"
+#define APP_VERSION "0.2.0 test"
+#define APP_CREDIT  "Anubis101xy with Claude"
 
 #define SETTINGS_PATH "D:\\sega-xbox.ini"
 #define LOG_PATH      "D:\\sega-xbox.log"
@@ -224,7 +228,8 @@ static void draw_tabs(void)
         const char *label = tabs[t] < 0 ? "All" : sys_name(tabs[t]);
         int w = gfx_text_width(label) + 16;
         bool on = t == tab, empty = tab_count(t) == 0;
-        gfx_fill(x, TABS_Y, w, 20, on ? COL_GOLD : COL_PANEL);
+        if (on) gfx_fill(x, TABS_Y, w, 20, COL_GOLD);
+        else gfx_fill_alpha(x, TABS_Y, w, 20, COL_PANEL, 200);
         if (!on && tabs[t] >= 0) gfx_fill(x, TABS_Y + 18, w, 2, sys_colour(tabs[t]));
         gfx_text(x + 8, TABS_Y + 2, label, on ? COL_BLACK : empty ? COL_EDGE : COL_TEXT, 0);
         x += w + 6;
@@ -341,12 +346,38 @@ static void draw_footer(void)
 static void draw_request(void)
 {
     int x0 = 96, x1 = 543, y0 = 150, y1 = 340;
-    gfx_panel(x0, y0, x1, y1, req_title);
+    gfx_dialog(x0, y0, x1, y1, req_title);
     int x = x0 + 16, y = y0 + 32, cols = (x1 - x0 - 32) / 8;
     const game_t *g = selected();
     y += 18 * wrap_text(x, y, cols, 2, g ? g->name : "", COL_GOLD) + 10;
     for (int i = 0; i < 3; i++, y += 18) gfx_text(x, y, req_lines[i], COL_TEXT, cols * 8);
     gfx_button((x0 + x1) / 2 - 40, y1 - 40, (x0 + x1) / 2 + 40, y1 - 14, "OK", true);
+}
+
+/* The start-up screen, over the wallpaper at full brightness. */
+static void draw_splash(const char *status)
+{
+    gfx_background(256);
+    gfx_text_large(40, 30, APP_NAME, 0xFF4FE6FFu, COL_GOLD, 4, 4);
+    gfx_text_shadow(42, 72, "Mega Drive  Mega-CD  Master System  Game Gear  SG-1000", COL_DIM);
+    gfx_text_shadow(SIDE_X1 - gfx_text_width(APP_VERSION), 30, APP_VERSION, COL_DIM);
+    gfx_text_shadow(40, 446, status, COL_TEXT);
+    gfx_text_shadow(SIDE_X1 - gfx_text_width(APP_CREDIT), 446, APP_CREDIT, COL_GOLD);
+}
+
+/* Shown while a game loads (the next picture is the game's). */
+static void draw_loading(const game_t *g)
+{
+    gfx_background(150);
+    gfx_text_large(40, 30, APP_NAME, 0xFF4FE6FFu, COL_GOLD, 4, 4);
+    int x0 = 112, x1 = 527, y0 = 166, y1 = 326;
+    gfx_dialog(x0, y0, x1, y1, "Loading");
+    int x = x0 + 16, y = y0 + 34, cols = (x1 - x0 - 32) / 8;
+    y += 18 * wrap_text(x, y, cols, 3, g->name, COL_GOLD) + 10;
+    gfx_tag(x, y, sys_name(g->sys), sys_colour(g->sys), COL_TEXT);
+    if (g->sys == SYS_CD) gfx_text(x, y1 - 48, "CD games take a few seconds to start.", COL_DIM, cols * 8);
+    gfx_text(x, y1 - 30, "In the game, Back opens the menu.", COL_DIM, cols * 8);
+    gfx_text_shadow(SIDE_X1 - gfx_text_width(APP_CREDIT), 446, APP_CREDIT, COL_GOLD);
 }
 
 static void draw_all(void)
@@ -631,6 +662,8 @@ static void launch(const game_t *g)
     settings_save_value("last_game", g->path);
     log_printf("start: %s (%s)", g->path, sys_name(g->sys));
 
+    draw_loading(g);
+    flip();
     char why[96];
     emu_run(&c, why, sizeof why);           /* only comes back if the game couldn't start */
     log_printf("start: %s - %s", g->path, why);
@@ -638,6 +671,19 @@ static void launch(const game_t *g)
         request("Can't start this game", why, "Put the BIOS file in", settings.bios_dir);
     else
         request("Can't start this game", why, NULL, NULL);
+}
+
+/* Started again by the emulator after a game (plat_back_to_menu passes a
+ * mark in the launch data): no need to hold the start-up screen. */
+static bool back_from_game(void)
+{
+#ifdef NXDK
+    unsigned long type = 0;
+    const unsigned char *data = NULL;
+    if (XGetLaunchInfo(&type, &data) == 0 && data && type == LDT_TITLE)
+        return !memcmp(data, EMU_RETURN_MARK, sizeof EMU_RETURN_MARK - 1);
+#endif
+    return false;
 }
 
 int main(void)
@@ -674,9 +720,30 @@ int main(void)
     }
     log_printf("video: window surface %s", SDL_GetPixelFormatName(screen->format->format));
 
+    log_printf("art: %s", gfx_art_init() ? "wallpaper ready" : "couldn't unpack the wallpaper");
+    bool returning = back_from_game();
+    uint32_t shown_at = SDL_GetTicks();
+    draw_splash("Looking for games...");
+    flip();
+
     for (int t = 0; t < NTABS; t++) if (tabs[t] == settings.tab) tab = t;
     rescan();
     if (settings.last_game[0]) select_path(settings.last_game);
+
+    /* first start: the start-up screen stays up for a moment (A skips it) */
+    char status[48];
+    if (ngames) snprintf(status, sizeof status, "%d game%s found", ngames, ngames == 1 ? "" : "s");
+    else snprintf(status, sizeof status, "No games found yet");
+    draw_splash(status);
+    flip();
+    while (!returning && SDL_GetTicks() - shown_at < 2500) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e))
+            if (e.type == SDL_CONTROLLERDEVICEADDED) pad_added(e.cdevice.which);
+        SDL_GameControllerUpdate();
+        if (button_held(SDL_CONTROLLER_BUTTON_A) || button_held(SDL_CONTROLLER_BUTTON_START)) break;
+        SDL_Delay(20);
+    }
 
     bool running = true, dirty = true;
     bool was_a = true, was_b = true, was_x = true, was_y = true;   /* ignore buttons held at start */
