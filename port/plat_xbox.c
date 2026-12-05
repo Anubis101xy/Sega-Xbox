@@ -204,6 +204,8 @@ void plat_audio_push(const int16_t *lr, int frames)
     ring_w = w;
 }
 
+unsigned long plat_audio_taken(void) { return audio_callbacks; }
+
 int plat_audio_queued(void)
 {
     return audio_dev ? (int)(ring_w - ring_r) : 0;
@@ -217,11 +219,14 @@ void plat_audio_pause(int pause)
     if (!pause) ring_r = ring_w;          /* start again without old sound */
 }
 
+/* Only logs and forgets the device: the game list is started again next,
+ * which resets the sound chip anyway. Closing the device waits for SDL's
+ * sound thread, and if the sound never started that wait never ends (the
+ * console hung on quitting once like this). */
 void plat_audio_stop(void)
 {
     if (!audio_dev) return;
     log_printf("sound: %lu buffers played, %lu short", audio_callbacks, audio_short);
-    SDL_CloseAudioDevice(audio_dev);
     audio_dev = 0;
 }
 

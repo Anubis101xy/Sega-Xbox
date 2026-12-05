@@ -266,7 +266,7 @@ static void scan_dir(const char *dir, int depth)
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA(pattern, &fd);
     if (h == INVALID_HANDLE_VALUE) {
-        if (depth == 0) log_printf("scan: cannot open %s", dir);
+        if (depth == 0) log_printf("scan: %s is empty or missing", dir);
         return;
     }
     static char subdirs[4][64][MAX_PATH];   /* walked after this folder's files */
@@ -371,7 +371,7 @@ int library_scan_bios(void)
         } while (FindNextFileA(h, &fd));
         FindClose(h);
     } else {
-        log_printf("bios: cannot open %s", settings.bios_dir);
+        log_printf("bios: %s is empty or missing", settings.bios_dir);
     }
     int found = 0;
     static const char *region[3] = {"USA", "Europe", "Japan"};

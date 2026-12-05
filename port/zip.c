@@ -6,6 +6,11 @@
 #include <ctype.h>
 #include <zlib.h>
 
+/* nxdk builds zlib with Z_SOLO, which has no default memory functions:
+ * without these, inflateInit fails on the Xbox (it works on a PC) */
+static voidpf z_alloc(voidpf opaque, uInt items, uInt size) { (void)opaque; return calloc(items, size); }
+static void z_free(voidpf opaque, voidpf address) { (void)opaque; free(address); }
+
 static uint32_t le32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
 static uint16_t le16(const uint8_t *p) { return (uint16_t)(p[0] | p[1] << 8); }
 
@@ -92,6 +97,8 @@ int zip_read(FILE *f, const zip_entry *z, unsigned char *buffer, int maxsize)
 
     z_stream s;
     memset(&s, 0, sizeof s);
+    s.zalloc = z_alloc;
+    s.zfree = z_free;
     if (inflateInit2(&s, -MAX_WBITS) != Z_OK) return 0;
     static uint8_t in[32768];
     uint32_t left = z->csize;

@@ -139,7 +139,8 @@ void plat_audio_push(const int16_t *lr, int frames)
 }
 
 /* a steady middle level: no waiting and no skipped frames */
-int  plat_audio_queued(void) { return 1200; }
+int  plat_audio_queued(void) { return getenv("SEGA_SOUND_STUCK") ? 30000 : 1200; }
+unsigned long plat_audio_taken(void) { return getenv("SEGA_SOUND_STUCK") ? 0 : wav_frames / 1024 + 1; }
 void plat_audio_pause(int pause) { (void)pause; }
 
 void plat_audio_stop(void)

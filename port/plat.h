@@ -28,7 +28,10 @@ int  plat_audio_start(void);
 void plat_audio_push(const int16_t *lr, int frames);
 /* Frames waiting to be played. */
 int  plat_audio_queued(void);
+/* How many times the sound chip has taken sound so far (0: not playing). */
+unsigned long plat_audio_taken(void);
 void plat_audio_pause(int pause);
+/* Stops taking sound from the emulator, before going back to the game list. */
 void plat_audio_stop(void);
 
 /* ---- controllers */

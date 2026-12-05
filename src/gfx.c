@@ -25,11 +25,18 @@ static uint32_t blend(uint32_t a, uint32_t b, int t, int n)
     return out;
 }
 
+/* nxdk builds zlib with Z_SOLO, which has no default memory functions:
+ * without these, inflateInit fails on the Xbox (it works on a PC) */
+static voidpf z_alloc(voidpf opaque, uInt items, uInt size) { (void)opaque; return calloc(items, size); }
+static void z_free(voidpf opaque, voidpf address) { (void)opaque; free(address); }
+
 /* zlib's inflate (nxdk's zlib has no uncompress()) */
 static bool unpack(uint8_t *out, size_t out_size, const uint8_t *in, size_t in_size)
 {
     z_stream z;
     memset(&z, 0, sizeof z);
+    z.zalloc = z_alloc;
+    z.zfree = z_free;
     if (inflateInit(&z) != Z_OK) return false;
     z.next_in = (Bytef *)in;
     z.avail_in = (uInt)in_size;

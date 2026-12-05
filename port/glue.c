@@ -28,6 +28,7 @@ static uint16_t frame_buf[720 * 576];       /* the core draws into this */
 static int16_t  sound_buf[4096 * 2];
 static uint8_t  state_buf[STATE_SIZE];
 static int      audio_rate;                 /* 0: no sound */
+static int      audio_clock;                /* 1: the sound sets the speed (0: the clock does) */
 static unsigned long frames;
 static int      handheld;                   /* Game Gear: square pixels */
 
@@ -581,13 +582,21 @@ static void run_loop(void *arg)
         }
         prev_buttons = b;
 
+        /* a second in and the sound chip hasn't taken anything: time by the
+         * clock instead (the game plays silently rather than at 10 fps) */
+        if (audio_clock && frames == 60 && plat_audio_taken() == 0) {
+            audio_clock = 0;
+            next = plat_time_us();
+            plat_log("sound: not playing after a second, timing by the clock instead");
+        }
+
         /* behind with the sound: don't draw this frame */
         int skip = 0;
-        if (audio_rate && frames > 120 && !skipped && plat_audio_queued() < AUDIO_LOW) {
+        if (audio_clock && frames > 120 && !skipped && plat_audio_queued() < AUDIO_LOW) {
             skip = 1;
             stat_skips++;
         }
-        if (audio_rate && frames > 120 && plat_audio_queued() == 0) stat_low++;
+        if (audio_clock && frames > 120 && plat_audio_queued() == 0) stat_low++;
 
         uint64_t t0 = plat_time_us();
         run_frame(skip);
@@ -603,12 +612,17 @@ static void run_loop(void *arg)
         if (t1 - t0 > busy_max) busy_max = t1 - t0;
         stat_frames++;
 
-        if (frames == 1) plat_log("first frame: %dx%d, %s, %s %s, %.3f fps", frame_w(), frame_h(), system_name(),
-                                  region_name(), vdp_pal ? "PAL" : "NTSC", frame_rate());
+        /* (whole numbers only: the Xbox C library's printf has no %f) */
+        if (frames == 1) plat_log("first frame: %dx%d, %s, %s %s, %u.%03u fps", frame_w(), frame_h(), system_name(),
+                                  region_name(), vdp_pal ? "PAL" : "NTSC", (unsigned)frame_rate(),
+                                  (unsigned)(frame_rate() * 1000) % 1000);
         if (frames == next_stat) {
-            plat_log("frames %lu: %.1f ms a frame (max %.1f), %lu not drawn, sound ran dry %lu times, queue %d",
-                     frames, busy_us / 1000.0 / stat_frames, busy_max / 1000.0, stat_skips, stat_low,
-                     audio_rate ? plat_audio_queued() : -1);
+            unsigned long avg = (unsigned long)(busy_us / stat_frames / 100), max = (unsigned long)(busy_max / 100);
+            plat_log("frames %lu: %lu.%lu ms a frame (max %lu.%lu, %lu.%lu allowed), %lu not drawn, "
+                     "sound ran dry %lu times, queue %d",
+                     frames, avg / 10, avg % 10, max / 10, max % 10, (unsigned long)(period / 1000),
+                     (unsigned long)(period / 100) % 10, stat_skips, stat_low,
+                     audio_clock ? plat_audio_queued() : -1);
             busy_us = busy_max = 0;
             stat_frames = stat_skips = stat_low = 0;
             next_stat += frames < 7200 ? 600 : 3600;
@@ -625,7 +639,7 @@ static void run_loop(void *arg)
         }
 
         /* wait for this frame's time */
-        if (audio_rate) {
+        if (audio_clock) {
             uint64_t start = plat_time_us();
             while (plat_audio_queued() > AUDIO_HIGH && plat_time_us() - start < 100000) plat_idle_ms(1);
         } else {
@@ -668,6 +682,7 @@ void emu_run(const emu_config *c, char *why, int why_size)
              (unsigned)(cart.romsize / 1024));
 
     audio_rate = cfg.no_sound ? 0 : plat_audio_start();
+    audio_clock = audio_rate != 0;
     audio_init(audio_rate ? audio_rate : 48000, 0);
     system_init();
     load_saves();

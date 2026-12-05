@@ -22,7 +22,7 @@
 #include "../port/emu.h"
 
 #define APP_NAME    "SEGA XBOX"
-#define APP_VERSION "0.2.0 test"
+#define APP_VERSION "0.2.1 test"
 #define APP_CREDIT  "Anubis101xy with Claude"
 
 #define SETTINGS_PATH "D:\\sega-xbox.ini"

@@ -1,4 +1,4 @@
-Sega Xbox - test build 0.2.0
+Sega Xbox - test build 0.2.1
 Made by Anubis101xy with Claude
 
 A Sega emulator for the original Xbox: Mega Drive / Genesis, Mega-CD /
